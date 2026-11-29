@@ -1,3 +1,17 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kinbond/.github/main/profile/kinbond-wordmark-dark.png">
+    <img alt="Kinbond" src="https://raw.githubusercontent.com/kinbond/.github/main/profile/kinbond-wordmark-light.png" width="260">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/kinbond/kinbond-contracts/actions/workflows/ci.yml"><img src="https://github.com/kinbond/kinbond-contracts/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
+  <img src="https://img.shields.io/badge/Soroban-SDK%2029-0F766E" alt="Soroban SDK 29">
+  <img src="https://img.shields.io/badge/Stellar-testnet-7D00FF" alt="Stellar testnet">
+</p>
+
 # kinbond-contracts
 
 Soroban contracts for **Kinbond**, a reference stack for diaspora bonds on
