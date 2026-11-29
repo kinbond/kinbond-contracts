@@ -1,0 +1,18 @@
+[package]
+name = "kinbond-coupon-distributor"
+description = "Pays bond coupons to the holders on a closed register, one Merkle root per period"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
