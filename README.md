@@ -12,7 +12,7 @@ Stellar already has the transfer half: a classic asset with
 `AUTH_REQUIRED | AUTH_REVOCABLE | AUTH_CLAWBACK_ENABLED`, and a
 [SEP-8](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0008.md)
 approval server co-signing every transfer. That server is
-[kinbond-backend](https://github.com/Ebonnyy/kinbond-backend). This repo
+[kinbond-backend](https://github.com/kinbond/kinbond-backend). This repo
 adds the half that needs a contract: **paying coupons to the holders on a
 closed register.**
 
@@ -74,7 +74,7 @@ The full flow was run on testnet end to end: issue, three SEP-8 approved
 transfers, the refusals, closing the register, the snapshot, the coupon
 period and two pushed claims. The record, with every account, contract id
 and transaction hash, is in kinbond-backend's
-[`docs/testnet-run.json`](https://github.com/Ebonnyy/kinbond-backend/blob/main/docs/testnet-run.json).
+[`docs/testnet-run.json`](https://github.com/kinbond/kinbond-backend/blob/main/docs/testnet-run.json).
 
 | | |
 |---|---|

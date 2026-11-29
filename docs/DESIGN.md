@@ -4,7 +4,7 @@ Kinbond is a reference stack for a bond that only eligible investors can
 hold, built from Stellar's own regulated-asset tools rather than a custom
 token. This repo holds the one piece that has to be a contract: coupon
 payment. Transfer control lives in
-[kinbond-backend](https://github.com/Ebonnyy/kinbond-backend).
+[kinbond-backend](https://github.com/kinbond/kinbond-backend).
 
 ## The bond is a classic asset, not a custom token
 
