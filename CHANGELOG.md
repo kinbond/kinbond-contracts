@@ -5,6 +5,14 @@ the interface may still change.
 
 ## [Unreleased]
 
+### Added
+- `redemption` contract. As the bond SAC's admin it lets a holder redeem
+  after maturity in one atomic call: authorize the trustline, burn the
+  balance, return the trustline to rest, pay face value (with an optional
+  premium). After a grace period the admin claws back holders who never
+  acted, and their face value is held in reserved escrow for them to
+  claim. Holds, surplus-only withdrawal, and handing the SAC admin back.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

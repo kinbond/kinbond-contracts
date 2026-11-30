@@ -4,12 +4,6 @@ What's next, roughly in order. Each item becomes issues when it's picked up.
 
 ## Next
 
-- **Principal redemption at maturity.** A redemption contract that pays
-  face value against bonds returned to the issuer, with the same
-  eligibility and hold rules as coupons. Open question: the holder returns
-  the bond through a SEP-8 sandwich payment to the issuer, or the issuer
-  claws back at maturity, and which is fairer to a holder who can't be
-  reached.
 - **Cheaper claimed-flags.** Each claim now writes one persistent
   `Claimed(period, holder)` entry, which pays rent for as long as it is
   kept. A bitmap keyed by leaf index (the index goes into the leaf) would
@@ -19,6 +13,11 @@ What's next, roughly in order. Each item becomes issues when it's picked up.
   address.
 
 ## Later
+
+- Partial redemption: `redeem(holder, amount)`. Today a holder redeems
+  their whole balance.
+- Wire redemption into the investor portal and the coupon snapshot: retired
+  bonds stop earning coupons automatically, because they're burned.
 
 - Property tests and fuzzing for the Merkle verification and the over-claim cap.
 - Several payout assets per period (for example USDC and EURC for holders

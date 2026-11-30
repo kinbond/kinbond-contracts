@@ -115,6 +115,35 @@ So eligibility is decided in two places instead:
 | pending admin | `accept_admin` (two-step, so a typo can't strand open periods' funds) |
 | anyone | `claim`, reads |
 
+## Redemption at maturity
+
+A bond also has to be repaid. The constraint is the same as for
+transfers: a holder at rest can't move the bond, and neither can a contract
+the holder calls, because the SAC enforces the trustline flags. Two ways
+round it were considered:
+
+1. **The holder returns the bond in a SEP-8 sandwich payment to the issuer,
+   and the server adds the payout.** This works, but it needs the approval
+   server online at maturity and trusts it to add the right payout.
+2. **A contract holds the SAC admin role and does the sandwich itself.**
+   This is atomic, enforced on-chain, and needs no server.
+
+We chose (2). The SAC's `set_authorized(false)` on a classic trustline sets
+`AUTHORIZED_TO_MAINTAIN_LIABILITIES` rather than clearing every flag (see
+`set_trustline_authorization` in soroban-env-host). So a holder who redeems
+ends exactly at rest. The testnet run in kinbond-backend
+(`docs/redemption-run.json`) reads the flags back from Horizon afterwards.
+
+For holders who never redeem, clawback is the issuer's existing power,
+available because every trustline is created after
+`AUTH_CLAWBACK_ENABLED`. The contract uses it only after a published
+grace period and converts it into a reserved escrow claim, so the holder
+loses nothing by being unreachable. What the SAC admin role gives the
+contract is narrow: it authorizes only the redeeming holder, in that
+holder's own signed call, and claws back only through `force_redeem` after
+`force_after`. The issuer keeps every classic power, and
+`release_bond_admin` hands the role back.
+
 ## What this does not do yet
 
 - **Delivery-versus-payment secondary trades** (bond for USDC in one
