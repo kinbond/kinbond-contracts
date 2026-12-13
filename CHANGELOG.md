@@ -5,6 +5,8 @@ the interface may still change.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 - `redemption` contract. As the bond SAC's admin it lets a holder redeem
   after maturity in one atomic call: authorize the trustline, burn the
