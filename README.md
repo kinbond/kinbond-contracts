@@ -150,7 +150,7 @@ and transaction hash, is in kinbond-backend's
 | Coupon distributor | [`CDK4U3FY5HYTQIPHIA3NOR6UWLJDZALIQMM4MJJ7NOU2FCMQNCWBYO7H`](https://stellar.expert/explorer/testnet/contract/CDK4U3FY5HYTQIPHIA3NOR6UWLJDZALIQMM4MJJ7NOU2FCMQNCWBYO7H) |
 | Bond SAC (`KINB27`) | [`CDPIU22MXKL7YKDAV6P6MMDUIP7SQNB2DJ34EOLVTQ5WEWC3BBMNT4L3`](https://stellar.expert/explorer/testnet/contract/CDPIU22MXKL7YKDAV6P6MMDUIP7SQNB2DJ34EOLVTQ5WEWC3BBMNT4L3) |
 | Payout SAC (`KUSD`, a demo stablecoin) | [`CCMQXESXOV6YIF36MUKBCVRNOEFHOMJXWB5B5UXX52E7R3QYNMIRUVZK`](https://stellar.expert/explorer/testnet/contract/CCMQXESXOV6YIF36MUKBCVRNOEFHOMJXWB5B5UXX52E7R3QYNMIRUVZK) |
-| Deployed wasm sha256 | `fd707f8b1f69be4efd4aec323d895ccf89ff94d126ee1029a4250c2e18a4448b`, identical to `stellar contract build` of this repo (checked with `stellar contract fetch`) |
+| Deployed wasm sha256 | `fd707f8b1f69be4efd4aec323d895ccf89ff94d126ee1029a4250c2e18a4448b`, identical to `stellar contract build` at [`v0.1.0`](https://github.com/kinbond/kinbond-contracts/tree/v0.1.0) (checked with `stellar contract fetch`). It predates `extend_period`. |
 
 Coupon period 1 paid 3% (half of a 6% annual coupon): 22.50 KUSD to the
 holder of 750 bonds and 19.50 KUSD to the holder of 650, pushed by the
@@ -176,7 +176,7 @@ left alone. The record is in kinbond-backend's
 | SAC admin handed back to the issuer | [release_bond_admin](https://stellar.expert/explorer/testnet/tx/b8406c4327198318dfef110b293beb986e45799fda5f33970e918ecd392b54a4); `ready()` is then `false` |
 
 The deployed wasm's sha256 (`7a0baee7…`) matches `stellar contract build`
-of this repo.
+at commit [`a81d461`](https://github.com/kinbond/kinbond-contracts/commit/a81d461), before `extend_owed` was added.
 
 ## License
 
