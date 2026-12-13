@@ -2,7 +2,7 @@ extern crate std;
 
 use crate::{Error, Redemption, RedemptionClient};
 use soroban_sdk::{
-    testutils::{Address as _, IssuerFlags, Ledger as _},
+    testutils::{storage::Persistent as _, Address as _, Deployer as _, IssuerFlags, Ledger as _},
     token::{StellarAssetClient, TokenClient},
     Address, Env,
 };
@@ -240,4 +240,67 @@ fn bad_terms_are_refused_at_deploy() {
         }));
         assert!(r.is_err());
     }
+}
+
+/// Ledgers in `d` days at 5-second closes.
+fn days(d: u32) -> u32 {
+    d * 17_280
+}
+
+fn advance(env: &Env, d: u32) {
+    env.ledger().with_mut(|l| {
+        l.sequence_number += days(d);
+        l.timestamp += d as u64 * 86_400;
+    });
+}
+
+fn owed_ttl(s: &Setup, holder: &Address) -> u32 {
+    s.env.as_contract(&s.r.address, || {
+        s.env
+            .storage()
+            .persistent()
+            .get_ttl(&crate::DataKey::Owed(holder.clone()))
+    })
+}
+
+#[test]
+fn an_escrow_outlives_the_old_30_day_ttl() {
+    let s = setup(1_400 * UNIT, (1, 1));
+    s.env.ledger().set_timestamp(FORCE_AFTER);
+    s.r.force_redeem(&s.bob);
+    let instance_ttl = || s.env.deployer().get_contract_instance_ttl(&s.r.address);
+    assert_eq!(owed_ttl(&s, &s.bob), s.env.storage().max_ttl());
+    assert_eq!(instance_ttl(), s.env.storage().max_ttl());
+
+    // Bob turns up 200 days later; entries used to last ~30 days untouched.
+    advance(&s.env, 200);
+    assert!(owed_ttl(&s, &s.bob) > days(100));
+    assert!(instance_ttl() > days(100));
+    assert_eq!(s.r.claim(&s.bob), 650 * UNIT);
+    assert_eq!(s.usdc.balance(&s.bob), 650 * UNIT);
+}
+
+#[test]
+fn anyone_can_extend_an_escrow_and_it_is_a_no_op_without_one() {
+    let s = setup(1_400 * UNIT, (1, 1));
+    s.env.ledger().set_timestamp(FORCE_AFTER);
+    s.r.force_redeem(&s.bob);
+    advance(&s.env, 100);
+    assert!(owed_ttl(&s, &s.bob) < s.env.storage().max_ttl());
+
+    s.r.extend_owed(&s.bob);
+    assert!(s.env.auths().is_empty(), "no signature needed");
+    assert_eq!(owed_ttl(&s, &s.bob), s.env.storage().max_ttl());
+
+    // Alice has no escrow: nothing is written, nothing is owed.
+    s.r.extend_owed(&s.alice);
+    assert!(s.env.auths().is_empty());
+    assert_eq!(s.r.owed(&s.alice), 0);
+    let alice_has_entry = s.env.as_contract(&s.r.address, || {
+        s.env
+            .storage()
+            .persistent()
+            .has(&crate::DataKey::Owed(s.alice.clone()))
+    });
+    assert!(!alice_has_entry);
 }

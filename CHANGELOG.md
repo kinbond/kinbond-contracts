@@ -14,6 +14,8 @@ the interface may still change.
   claim. Holds, surplus-only withdrawal, and handing the SAC admin back.
 - `coupon-distributor`: `extend_period(period)`, which anyone may call to
   keep a period's storage live through its deadline.
+- `redemption`: `extend_owed(holder)`, which anyone may call to keep an
+  unclaimed escrow live.
 
 ### Fixed
 - A coupon period's storage, its claimed markers and the contract instance
@@ -21,6 +23,10 @@ the interface may still change.
   claims could outlast them. They're now extended through the deadline
   (plus margin, capped at the network maximum) when the period opens and
   on every claim (#10).
+- A force-redeemed holder's escrow lived ~30 days unless touched, though it
+  may wait years for a claim. `force_redeem` now extends it and the
+  instance to the network maximum, and DESIGN.md describes the keeper duty
+  (#11).
 
 ## [0.1.0] - 2026-11-29
 

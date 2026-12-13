@@ -171,6 +171,27 @@ holder's own signed call, and claws back only through `force_redeem` after
 `force_after`. The issuer keeps every classic power, and
 `release_bond_admin` hands the role back.
 
+### Keeping escrow live
+
+An escrow can wait years. The holder was force-redeemed because they weren't
+around, and nothing says when they'll come back. Storage that isn't touched
+gets archived (see [Keeping periods live](#keeping-periods-live-storage-ttl)),
+so:
+
+- `force_redeem` extends the holder's escrow entry and the contract instance
+  to the network's maximum TTL (3,110,400 ledgers on testnet today, about
+  six months).
+- `extend_owed(holder)` does it again, needs no signature, and does nothing
+  for a holder with no escrow.
+- **Keeper duty.** Until every escrow is claimed, the issuer (or anyone)
+  should call `extend_owed` for each holder still owed, well inside the
+  maximum TTL, for example monthly. To know who's owed, record the
+  `force_redeemed` events when they happen (RPC servers only keep a few days
+  of events), or simply call it for every investor on the register; it
+  costs nothing for those without an escrow. The contract's payout balance
+  lives in the payout token's contract, so extend that entry too, with
+  `stellar contract extend`.
+
 ## What this does not do yet
 
 - **Delivery-versus-payment secondary trades** (bond for USDC in one

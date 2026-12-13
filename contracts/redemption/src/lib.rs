@@ -154,7 +154,7 @@ impl Redemption {
 
         let key = DataKey::Owed(holder.clone());
         let prev: i128 = env.storage().persistent().get(&key).unwrap_or(0);
-        Self::put_persistent(&env, &key, &(prev + owed));
+        env.storage().persistent().set(&key, &(prev + owed));
         let total: i128 = env
             .storage()
             .instance()
@@ -164,6 +164,10 @@ impl Redemption {
             .instance()
             .set(&DataKey::TotalOwed, &(total + owed));
         Self::add_retired(&env, &holder, balance);
+        // The holder was force-redeemed because they weren't around, so the escrow may
+        // wait a long time: keep it, and the instance it's paid from, live as long as the
+        // network allows.
+        Self::keep_escrow(&env, &key);
         events::ForceRedeemed {
             holder,
             bond_amount: balance,
@@ -205,6 +209,18 @@ impl Redemption {
         }
         .publish(&env);
         Ok(owed)
+    }
+
+    /// Keep `holder`'s escrow, and the contract instance, live for the network's maximum
+    /// TTL. Anyone may call this: it only pays rent. Does nothing if there's no escrow.
+    ///
+    /// `force_redeem` already extends that far; a keeper calls this periodically for every
+    /// holder still owed, so an unclaimed escrow is never archived. See `docs/DESIGN.md`.
+    pub fn extend_owed(env: Env, holder: Address) {
+        let key = DataKey::Owed(holder);
+        if env.storage().persistent().has(&key) {
+            Self::keep_escrow(&env, &key);
+        }
     }
 
     /// After the grace period the admin may take back funds beyond what is owed in escrow.
@@ -394,6 +410,12 @@ impl Redemption {
             .persistent()
             .extend_ttl(key, TTL_THRESHOLD, TTL_EXTEND_TO);
         Self::bump(env);
+    }
+
+    fn keep_escrow(env: &Env, key: &DataKey) {
+        let max = env.storage().max_ttl();
+        env.storage().persistent().extend_ttl(key, max, max);
+        env.storage().instance().extend_ttl(max, max);
     }
 
     fn bump(env: &Env) {

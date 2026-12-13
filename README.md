@@ -104,6 +104,7 @@ submit the claim because it only pays the holder.
 | `redeem(holder)` | holder | after `maturity`: burn the whole balance, pay face value |
 | `force_redeem(holder)` | admin | after `force_after`: claw back, escrow the face value |
 | `claim(holder)` | anyone | pay out a holder's escrow |
+| `extend_owed(holder)` | anyone | keep a holder's escrow live; a keeper calls it until every escrow is claimed ([why](docs/DESIGN.md#keeping-escrow-live)) |
 | `withdraw(amount)` | admin | after `force_after`, only funds above what's escrowed |
 | `release_bond_admin(new_admin)` | admin | hand the SAC admin role back, normally to the issuer |
 | `hold` / `release` | compliance | block a holder's redemption and escrow claim |
@@ -112,7 +113,7 @@ submit the claim because it only pays the holder.
 ## Tests
 
 ```
-cargo test                 # 31 tests: 20 coupon-distributor, 11 redemption
+cargo test                 # 33 tests: 20 coupon-distributor, 13 redemption
 stellar contract build     # target/wasm32v1-none/release/kinbond_{coupon_distributor,redemption}.wasm
 ```
 
