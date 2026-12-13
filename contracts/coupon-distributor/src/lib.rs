@@ -36,10 +36,14 @@ use soroban_sdk::{contract, contractimpl, token, Address, BytesN, Env, Vec};
 
 pub use types::{DataKey, Error, Period};
 
-/// Roughly 30 days at 5s ledgers. Every write extends to this.
+/// Roughly 30 days at 5s ledgers. Every write extends to at least this.
 const TTL_EXTEND_TO: u32 = 518_400;
 /// Extend once fewer than ~7 days remain.
 const TTL_THRESHOLD: u32 = 120_960;
+/// Used to turn a claim deadline into a ledger count. Stellar closes a ledger
+/// about every 5 seconds; the `TTL_EXTEND_TO` margin added on top absorbs
+/// moderately faster closes.
+const SECS_PER_LEDGER: u64 = 5;
 
 #[contract]
 pub struct CouponDistributor;
@@ -106,7 +110,7 @@ impl CouponDistributor {
         };
         Self::put_period(&env, period, &p);
         env.storage().instance().set(&DataKey::LastPeriod, &period);
-        Self::bump_instance(&env);
+        Self::bump_instance_through(&env, deadline);
 
         events::PeriodOpened {
             period,
@@ -165,11 +169,14 @@ impl CouponDistributor {
 
         p.claimed = claimed;
         Self::put_period(&env, period, &p);
+        // The marker only has to outlive the claim window: once it closes no
+        // claim for this period is accepted, marker or not.
+        let ttl = Self::ttl_through(&env, p.deadline);
         env.storage().persistent().set(&claimed_key, &true);
         env.storage()
             .persistent()
-            .extend_ttl(&claimed_key, TTL_THRESHOLD, TTL_EXTEND_TO);
-        Self::bump_instance(&env);
+            .extend_ttl(&claimed_key, ttl, ttl);
+        Self::bump_instance_through(&env, p.deadline);
 
         token::Client::new(&env, &Self::payout(env.clone())).transfer(
             &env.current_contract_address(),
@@ -217,6 +224,28 @@ impl CouponDistributor {
         }
         .publish(&env);
         Ok(remaining)
+    }
+
+    /// Keep an open period's storage, and the contract instance, live
+    /// through its claim deadline. Anyone may call this: it only pays rent.
+    ///
+    /// `open_period` and every claim already extend that far, capped at the
+    /// network's maximum TTL. A keeper only needs to call this when a
+    /// deadline is further out than that maximum, or to keep an unswept
+    /// period live after its deadline. Unknown and swept periods are left
+    /// alone.
+    pub fn extend_period(env: Env, period: u32) {
+        let Ok(p) = Self::get_period(&env, period) else {
+            return;
+        };
+        if p.swept {
+            return;
+        }
+        let ttl = Self::ttl_through(&env, p.deadline);
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::Period(period), ttl, ttl);
+        Self::bump_instance_through(&env, p.deadline);
     }
 
     // ----- compliance ------------------------------------------------------
@@ -332,12 +361,29 @@ impl CouponDistributor {
             .ok_or(Error::UnknownPeriod)
     }
 
+    /// Write a period and keep it live through its deadline.
     fn put_period(env: &Env, period: u32, p: &Period) {
         let key = DataKey::Period(period);
+        let ttl = Self::ttl_through(env, p.deadline);
         env.storage().persistent().set(&key, p);
-        env.storage()
-            .persistent()
-            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        env.storage().persistent().extend_ttl(&key, ttl, ttl);
+    }
+
+    /// Ledgers from now until `deadline`, plus `TTL_EXTEND_TO` of margin,
+    /// capped at the network's maximum TTL. Never less than `TTL_EXTEND_TO`
+    /// (unless the network maximum is lower), so a period past its deadline
+    /// still lives long enough to be swept.
+    fn ttl_through(env: &Env, deadline: u64) -> u32 {
+        let secs = deadline.saturating_sub(env.ledger().timestamp());
+        let ledgers = u32::try_from(secs / SECS_PER_LEDGER).unwrap_or(u32::MAX);
+        ledgers
+            .saturating_add(TTL_EXTEND_TO)
+            .min(env.storage().max_ttl())
+    }
+
+    fn bump_instance_through(env: &Env, deadline: u64) {
+        let ttl = Self::ttl_through(env, deadline);
+        env.storage().instance().extend_ttl(ttl, ttl);
     }
 
     fn bump_instance(env: &Env) {

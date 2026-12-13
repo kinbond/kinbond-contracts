@@ -12,6 +12,15 @@ the interface may still change.
   premium). After a grace period the admin claws back holders who never
   acted, and their face value is held in reserved escrow for them to
   claim. Holds, surplus-only withdrawal, and handing the SAC admin back.
+- `coupon-distributor`: `extend_period(period)`, which anyone may call to
+  keep a period's storage live through its deadline.
+
+### Fixed
+- A coupon period's storage, its claimed markers and the contract instance
+  lived ~30 days from their last write, so a long claim window with no
+  claims could outlast them. They're now extended through the deadline
+  (plus margin, capped at the network maximum) when the period opens and
+  on every claim (#10).
 
 ## [0.1.0] - 2026-11-29
 

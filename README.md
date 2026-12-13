@@ -61,6 +61,7 @@ choice: **[docs/DESIGN.md](docs/DESIGN.md)**.
 | `open_period(period, root, total, record_ledger, deadline)` | admin | commit the period's tree and fund it; periods strictly increase |
 | `claim(period, holder, amount, proof)` | anyone | pays `amount` to `holder` if the proof checks out |
 | `sweep(period)` | admin | after the deadline, return what was not claimed |
+| `extend_period(period)` | anyone | keep a period's storage live through its deadline ([why](docs/DESIGN.md#keeping-periods-live-storage-ttl)) |
 | `hold(holder, reason)` / `release(holder)` | compliance | block / unblock a holder's claims |
 | `set_compliance`, `propose_admin`, `accept_admin` | admin / pending admin | role changes; admin handover is two-step |
 | `period`, `last_period`, `is_claimed`, `hold_reason`, `leaf` | anyone | reads; `leaf` lets tree builders check their encoding |
@@ -111,7 +112,7 @@ submit the claim because it only pays the holder.
 ## Tests
 
 ```
-cargo test                 # 29 tests: 18 coupon-distributor, 11 redemption
+cargo test                 # 31 tests: 20 coupon-distributor, 11 redemption
 stellar contract build     # target/wasm32v1-none/release/kinbond_{coupon_distributor,redemption}.wasm
 ```
 

@@ -2,7 +2,7 @@ extern crate std;
 
 use crate::{merkle, CouponDistributor, CouponDistributorClient, Error};
 use soroban_sdk::{
-    testutils::{Address as _, Events as _, Ledger as _},
+    testutils::{storage::Persistent as _, Address as _, Deployer as _, Events as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
     vec, Address, BytesN, Env, String, Vec,
 };
@@ -354,6 +354,88 @@ fn admin_handover_needs_the_new_admin_to_accept() {
     assert_eq!(auths.len(), 1);
     assert_eq!(auths[0].0, next);
     assert_eq!(s.dist.admin(), next);
+}
+
+/// Ledgers in `days` at 5-second closes.
+fn days(days: u32) -> u32 {
+    days * 17_280
+}
+
+/// Moves the ledger `d` days forward, sequence and time together.
+fn advance(env: &Env, d: u32) {
+    env.ledger().with_mut(|l| {
+        l.sequence_number += days(d);
+        l.timestamp += d as u64 * 86_400;
+    });
+}
+
+fn period_ttl(s: &Setup, period: u32) -> u32 {
+    s.env.as_contract(&s.dist.address, || {
+        s.env
+            .storage()
+            .persistent()
+            .get_ttl(&crate::DataKey::Period(period))
+    })
+}
+
+#[test]
+fn a_period_with_a_distant_deadline_stays_live_until_then() {
+    let s = Setup::new(3);
+    let layers = tree(&s.env, &s.leaves(1));
+    let root = layers.last().unwrap()[0].clone();
+    let deadline = 1_700_000_000 + 90 * 86_400;
+    s.dist.open_period(&1, &root, &s.total(), &999, &deadline);
+    let instance_ttl = || s.env.deployer().get_contract_instance_ttl(&s.dist.address);
+
+    // Entries used to live ~30 days from their last write.
+    assert!(period_ttl(&s, 1) >= days(90));
+    assert!(instance_ttl() >= days(90));
+
+    // Nobody claims for 80 days: the period and the contract are still live
+    // with the rest of the window to go, and a claim goes through.
+    advance(&s.env, 80);
+    assert!(period_ttl(&s, 1) >= days(10));
+    assert!(instance_ttl() >= days(10));
+    let (h, a) = &s.holders[2];
+    s.dist.claim(&1, h, a, &proof(&s.env, &layers, 2));
+    assert_eq!(s.usdc.balance(h), *a);
+    let marker_ttl = s.env.as_contract(&s.dist.address, || {
+        s.env
+            .storage()
+            .persistent()
+            .get_ttl(&crate::DataKey::Claimed(1, h.clone()))
+    });
+    assert!(
+        marker_ttl >= days(10),
+        "the claimed marker outlives the window"
+    );
+}
+
+#[test]
+fn anyone_can_extend_a_period_and_unknown_periods_are_ignored() {
+    let s = Setup::new(2);
+    s.open(1);
+
+    // Past the deadline, unswept: extending keeps it around to be swept.
+    advance(&s.env, 31);
+    let before = period_ttl(&s, 1);
+    s.dist.extend_period(&1);
+    assert!(s.env.auths().is_empty(), "no signature needed");
+    assert!(period_ttl(&s, 1) > before);
+    assert!(period_ttl(&s, 1) >= 518_400);
+
+    s.dist.extend_period(&42);
+    assert!(s.env.auths().is_empty());
+
+    s.dist.sweep(&1);
+    let swept = period_ttl(&s, 1);
+    advance(&s.env, 1);
+    s.dist.extend_period(&1);
+    assert_eq!(
+        period_ttl(&s, 1),
+        swept - days(1),
+        "a swept period is left to expire"
+    );
 }
 
 #[test]

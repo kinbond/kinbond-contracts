@@ -106,6 +106,33 @@ So eligibility is decided in two places instead:
    blocks their claims in every period until `release`. Whatever is still
    held at the deadline is swept back.
 
+## Keeping periods live: storage TTL
+
+Soroban storage isn't permanent. Every entry has a time to live, and an
+entry that runs out is archived. It can be restored, and since protocol 23
+a transaction can restore what it touches automatically, but the submitter
+pays for that and has to be using a client that handles it. A holder
+claiming a coupon shouldn't need to know any of this.
+
+So a period is kept live for its whole claim window:
+
+- `open_period` extends the period entry and the contract instance through
+  the deadline, plus about 30 days of margin, capped at the network's
+  maximum TTL. Every claim does the same again, and so does each claim's
+  "already claimed" marker, which only has to outlive the window.
+- The deadline is turned into ledgers at 5 seconds a ledger. The 30-day
+  margin covers ledgers closing somewhat faster than that.
+- `extend_period(period)` repeats the extension and needs no signature,
+  because all it does is pay rent. A keeper (the issuer, the portal, anyone)
+  only has to call it when a deadline is further out than the network
+  maximum, or to keep an unswept period live after its deadline so it can
+  still be swept. Unknown and swept periods are ignored.
+
+The contract's payout balance lives in the payout token's contract, not
+here, so these calls don't extend it. Anyone can extend any entry with an
+`ExtendFootprintTTL` operation (`stellar contract extend`), and a keeper
+should do that for the distributor's payout balance on long windows.
+
 ## Roles
 
 | Role | Can |
@@ -113,7 +140,7 @@ So eligibility is decided in two places instead:
 | admin | `open_period`, `sweep`, `set_compliance`, `propose_admin` |
 | compliance | `hold`, `release` |
 | pending admin | `accept_admin` (two-step, so a typo can't strand open periods' funds) |
-| anyone | `claim`, reads |
+| anyone | `claim`, `extend_period`, reads |
 
 ## Redemption at maturity
 
